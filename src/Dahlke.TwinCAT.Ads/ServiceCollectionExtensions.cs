@@ -239,9 +239,11 @@ public static class ServiceCollectionExtensions
                 // type to bind onto. See InitialValueBinder.
                 InitialValueBinder.Bind(plcTargets, o.Targets);
 
-                // Router ← AmsRouter:NetId and AmsRouter:Routes (existing layout).
+                // Router ← AmsRouter:NetId, AmsRouter:Routes, AmsRouter:LoopbackIP and
+                // AmsRouter:LoopbackPort (existing layout; the loopback keys are the ones
+                // Beckhoff's router reads itself).
                 //
-                // TWO PROPERTIES, not the section. A third property added to
+                // FOUR PROPERTIES, not the section. Another property added to
                 // AmsRouterOptions is NOT picked up here and would stay at its default
                 // however a host spells it in configuration — the same way RawChannels
                 // shipped dead. OptionsSectionsAreBoundTests does not cover this: it
@@ -250,6 +252,8 @@ public static class ServiceCollectionExtensions
                 // whole-section Bind as RawChannels below does.
                 var amsRouter = configuration.GetSection("AmsRouter");
                 o.Router.NetId = amsRouter.GetValue<string>("NetId");
+                o.Router.LoopbackIp = amsRouter.GetValue<string>("LoopbackIP");
+                o.Router.LoopbackPort = amsRouter.GetValue<int?>("LoopbackPort");
 
                 // Routes is ASSIGNED, not Bind-appended, so a host that registers
                 // twice ends up with one copy of each route rather than two. That

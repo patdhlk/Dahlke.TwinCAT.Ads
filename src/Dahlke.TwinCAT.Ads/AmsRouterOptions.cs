@@ -1,17 +1,21 @@
 namespace Dahlke.TwinCAT.Ads;
 
 /// <summary>
-/// Options for the embedded AMS TCP/IP router. <see cref="NetId"/> and
-/// <see cref="Routes"/> — and ONLY those two — are populated from the
+/// Options for the AMS TCP/IP router this process uses: the embedded one when
+/// <see cref="NetId"/> is set, the system's (or another process's) otherwise.
+/// <see cref="NetId"/>, <see cref="Routes"/>, <see cref="LoopbackIp"/> and
+/// <see cref="LoopbackPort"/> — and ONLY those four — are populated from the
 /// <c>AmsRouter</c> configuration section.
 /// </summary>
 /// <remarks>
 /// <para>
-/// <b>Adding a third property here does NOT make it configurable.</b> This type is
+/// <b>Adding another property here does NOT make it configurable.</b> This type is
 /// bound property-by-property, not with a whole-section <c>Bind</c>: the binding step
-/// assigns <c>o.Router.NetId</c> from <c>AmsRouter:NetId</c> and <c>o.Router.Routes</c>
-/// from <c>AmsRouter:Routes</c>, and reads nothing else, so a new property would
-/// silently stay at its default however a host spells it in <c>appsettings.json</c>.
+/// assigns <c>o.Router.NetId</c> from <c>AmsRouter:NetId</c>, <c>o.Router.Routes</c>
+/// from <c>AmsRouter:Routes</c>, <c>o.Router.LoopbackIp</c> from <c>AmsRouter:LoopbackIP</c>
+/// and <c>o.Router.LoopbackPort</c> from <c>AmsRouter:LoopbackPort</c>, and reads nothing
+/// else, so a new property would silently stay at its default however a host spells it
+/// in <c>appsettings.json</c>.
 /// That is exactly how the <c>RawChannels</c> section shipped dead, and
 /// <c>OptionsSectionsAreBoundTests</c> does not catch it — verified: adding a
 /// property here leaves that guard entirely green, because it covers new SECTIONS
@@ -98,6 +102,48 @@ public sealed class AmsRouterOptions
     /// </para>
     /// </remarks>
     public List<AmsRouteOptions> Routes { get; set; } = [];
+
+    /// <summary>
+    /// The IP address of the router's ADS loopback channel — the channel every ADS client
+    /// and server on this machine registers with (Beckhoff's default is <c>127.0.0.1</c>).
+    /// <see langword="null"/> or empty keeps the default.
+    /// </summary>
+    /// <remarks>
+    /// <para>
+    /// Binds from <c>AmsRouter:LoopbackIP</c>, the key Beckhoff's own router reads, so one
+    /// setting serves both modes: with <see cref="NetId"/> set the embedded router opens its
+    /// loopback channel there; with <see cref="NetId"/> empty this process's clients look for
+    /// the system router there. The value is applied process-wide
+    /// (<c>TwinCAT.Ams.AmsConfiguration.RouterLoopbackEndPoint</c>) before the connection pool
+    /// opens its first client. Rarely needed on its own — see <see cref="LoopbackPort"/> for
+    /// the case this exists for.
+    /// </para>
+    /// </remarks>
+    public string? LoopbackIp { get; set; }
+
+    /// <summary>
+    /// The TCP port of the router's ADS loopback channel (Beckhoff's default is 48898, the
+    /// same number as the external router port). <see langword="null"/> keeps the default.
+    /// </summary>
+    /// <remarks>
+    /// <para>
+    /// Binds from <c>AmsRouter:LoopbackPort</c>, the key Beckhoff's own router reads, so one
+    /// setting serves both modes. With <see cref="NetId"/> set the embedded router opens its
+    /// loopback channel on this port — on a machine where 48898 is taken, or to run two
+    /// routers side by side. With <see cref="NetId"/> empty this process has no router of
+    /// its own and registers with the one listening here: Beckhoff's router serves ADS
+    /// clients in OTHER processes over this channel, so a second application on a host that
+    /// already runs one embedded router (a gateway, say) shares that router's Net ID and
+    /// routes instead of needing a Net ID, a port and a PLC route of its own. Verified with
+    /// Beckhoff.TwinCAT.Ads 7.0: reads, writes and notifications all flow through.
+    /// </para>
+    /// <para>
+    /// The value is applied process-wide (<c>TwinCAT.Ams.AmsConfiguration.RouterLoopbackEndPoint</c>)
+    /// before the connection pool opens its first client; a client created outside this
+    /// library before the host starts does not see it.
+    /// </para>
+    /// </remarks>
+    public int? LoopbackPort { get; set; }
 
     /// <summary>
     /// Routes the configuration binder DISCARDED, surfaced as options-validation

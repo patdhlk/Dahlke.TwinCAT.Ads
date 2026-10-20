@@ -139,6 +139,7 @@ internal sealed class TwinCatAdsOptionsValidator : IValidateOptions<TwinCatAdsOp
     private static void ValidateRouter(TwinCatAdsOptions options, List<string> failures)
     {
         ValidateRouterRoutes(options, failures);
+        ValidateRouterLoopback(options, failures);
 
         var netId = options.Router?.NetId;
 
@@ -149,6 +150,35 @@ internal sealed class TwinCatAdsOptionsValidator : IValidateOptions<TwinCatAdsOp
         AmsNetIdRule.Require(
             "AmsRouter:NetId", netId, failures,
             remedy: "Remove the key to use the system router instead.");
+    }
+
+    /// <summary>
+    /// Validates <see cref="AmsRouterOptions.LoopbackIp"/> and
+    /// <see cref="AmsRouterOptions.LoopbackPort"/>. Checked in BOTH router modes: in the
+    /// embedded mode the router opens the channel there, in the system-router mode this
+    /// process's clients dial it, and a value that cannot be a socket endpoint is wrong
+    /// either way.
+    /// </summary>
+    private static void ValidateRouterLoopback(TwinCatAdsOptions options, List<string> failures)
+    {
+        var router = options.Router;
+        if (router is null)
+            return;
+
+        if (!string.IsNullOrEmpty(router.LoopbackIp) && !System.Net.IPAddress.TryParse(router.LoopbackIp, out _))
+        {
+            failures.Add(
+                $"AmsRouter:LoopbackIP is '{router.LoopbackIp}', not an IP address. The router's " +
+                "loopback channel is a socket endpoint: give the address in dotted form (Beckhoff's " +
+                "default is 127.0.0.1), or remove the key to keep the default.");
+        }
+
+        if (router.LoopbackPort is { } port && port is < 1 or > 65535)
+        {
+            failures.Add(
+                $"AmsRouter:LoopbackPort is {port}, outside 1-65535. Beckhoff's default is 48898; " +
+                "remove the key to keep it.");
+        }
     }
 
     /// <summary>

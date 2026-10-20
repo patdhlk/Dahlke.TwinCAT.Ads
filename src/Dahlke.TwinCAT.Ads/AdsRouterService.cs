@@ -1,5 +1,7 @@
+using System.Net;
 using Microsoft.Extensions.Options;
 using TwinCAT.Ads;
+using TwinCAT.Ams;
 using TwinCAT.Ads.TcpRouter;
 using TwinCAT.Router;
 using Route = TwinCAT.Ads.Configuration.Route;
@@ -101,6 +103,11 @@ internal class AdsRouterService : BackgroundService
     private readonly string? _netId;
     private readonly bool _needsRouter;
 
+    // The router's loopback channel, when configured: in embedded mode the channel the
+    // router opens, in system-router mode the channel this process's clients dial.
+    private readonly string? _loopbackIp;
+    private readonly int? _loopbackPort;
+
     // Snapshot taken in the constructor alongside _netId, so the routes handed to a
     // router are the ones validated at startup and cannot change under a retry.
     private readonly IReadOnlyList<AmsRouteOptions> _routes;
@@ -144,6 +151,8 @@ internal class AdsRouterService : BackgroundService
     {
         var value = options.Value;
         _netId = value.Router.NetId;
+        _loopbackIp = value.Router.LoopbackIp;
+        _loopbackPort = value.Router.LoopbackPort;
         _routes = value.Router.Routes.ToArray();
         _needsRouter = NeedsRouter(value);
         _configuration = configuration;
@@ -270,7 +279,9 @@ internal class AdsRouterService : BackgroundService
 
             if (string.IsNullOrEmpty(_netId))
             {
-                _logger.LogInformation("Embedded ADS router disabled — using system router");
+                var loopback = ApplyLoopbackEndPoint();
+                _logger.LogInformation(
+                    "Embedded ADS router disabled — using the system router at {Loopback}", loopback);
 
                 // Configured routes have nowhere to go: there is no embedded router
                 // and the system router owns its own route table. Saying so is the
@@ -294,6 +305,10 @@ internal class AdsRouterService : BackgroundService
             // surface cancellation (resolved via SetCancelled in the catch below)
             // instead of entering the retry loop.
             stoppingToken.ThrowIfCancellationRequested();
+
+            // The embedded router's clients live in this process too and find the router
+            // through the same process-wide setting, so it is applied in both modes.
+            ApplyLoopbackEndPoint();
 
             await RunRetryLoopAsync(stoppingToken).ConfigureAwait(false);
         }
@@ -552,9 +567,60 @@ internal class AdsRouterService : BackgroundService
     /// only file source is a TwinCAT <c>StaticRoutes.xml</c> on disk, absent on a
     /// machine without a TwinCAT installation.
     /// </para>
+    /// <para>
+    /// Strategy B with <see cref="AmsRouterOptions.LoopbackIp"/> or
+    /// <see cref="AmsRouterOptions.LoopbackPort"/> set uses Beckhoff's explicit constructor
+    /// instead: the typed-NetId one knows nothing about the loopback channel and would open
+    /// it on the default endpoint, silently ignoring the setting. Under Strategy A Beckhoff
+    /// reads <c>AmsRouter:LoopbackIP</c> / <c>AmsRouter:LoopbackPort</c> itself — the same
+    /// keys the options bind from.
+    /// </para>
     /// </remarks>
-    private AmsTcpIpRouter CreateRouter() =>
-        UseConfigurationPassThrough(_configuration)
-            ? new AmsTcpIpRouter(_configuration!, _loggerFactory)
-            : new AmsTcpIpRouter(AmsNetId.Parse(_netId!), _loggerFactory);
+    internal AmsTcpIpRouter CreateRouter()
+    {
+        if (UseConfigurationPassThrough(_configuration))
+            return new AmsTcpIpRouter(_configuration!, _loggerFactory);
+
+        var netId = AmsNetId.Parse(_netId!);
+        if (_loopbackIp is null or "" && _loopbackPort is null)
+            return new AmsTcpIpRouter(netId, _loggerFactory);
+
+        var loopback = LoopbackEndPoint();
+        return new AmsTcpIpRouter(
+            netId,
+            AmsConfiguration.RouterPort,
+            loopback.Address,
+            loopback.Port,
+            (IPNetwork?)null,
+            AmsConfiguration.UdpDiscoveryPort,
+            _loggerFactory);
+    }
+
+    /// <summary>
+    /// The configured loopback endpoint over Beckhoff's defaults: an unset address keeps
+    /// the default address, an unset port the default port.
+    /// </summary>
+    private IPEndPoint LoopbackEndPoint()
+    {
+        var defaults = AmsConfiguration.DefaultRouterLoopbackEndPoint;
+        var address = string.IsNullOrEmpty(_loopbackIp) ? defaults.Address : IPAddress.Parse(_loopbackIp);
+        return new IPEndPoint(address, _loopbackPort ?? defaults.Port);
+    }
+
+    /// <summary>
+    /// Points Beckhoff's process-wide client configuration at the configured loopback
+    /// endpoint, so every <c>AdsClient</c> and <c>AdsServer</c> created from now on in this
+    /// process registers with that router. A no-op when nothing is configured: the
+    /// setting is left exactly as Beckhoff (or the host) had it.
+    /// </summary>
+    /// <returns>The endpoint now in force.</returns>
+    private IPEndPoint ApplyLoopbackEndPoint()
+    {
+        if (_loopbackIp is null or "" && _loopbackPort is null)
+            return AmsConfiguration.RouterLoopbackEndPoint;
+
+        var endPoint = LoopbackEndPoint();
+        AmsConfiguration.RouterLoopbackEndPoint = endPoint;
+        return endPoint;
+    }
 }

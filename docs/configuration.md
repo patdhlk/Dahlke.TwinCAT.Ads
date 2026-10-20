@@ -23,6 +23,8 @@ surfacing later as connection faults.
 |-----|------|-------------|
 | `NetId` | `string` | AMS Net ID for the embedded TCP/IP router: six dot-separated octets each in 0–255 (e.g. `127.0.0.1.1.1`). Enforced **strictly** — `999.1.1.1.1.1` fails the host rather than being laundered to `0.1.1.1.1.1`. Omit to use the system TwinCAT router. |
 | `Routes` | `List<AmsRouteOptions>` | Remote routes the embedded router adds once it has started — see below. Empty by default. Validated at startup whether or not the embedded router is enabled |
+| `LoopbackIP` | `string` | The IP address of the router's ADS loopback channel, the channel every ADS client and server on the machine registers with. Beckhoff's default `127.0.0.1`; omit to keep it. Validated as an IP address |
+| `LoopbackPort` | `int` | The TCP port of that channel. Beckhoff's default 48898; omit to keep it. 1–65535. See [Sharing one router between processes](#sharing-one-router-between-processes) |
 
 Each `Routes` entry:
 
@@ -56,6 +58,32 @@ reachable one.
 
 The embedded router itself retries with backoff (2 s → 30 s cap); pool startup never blocks on the
 router.
+
+### Sharing one router between processes
+
+Beckhoff's `AmsTcpIpRouter` — the router this library embeds — serves ADS clients in **other**
+processes over its loopback channel (`127.0.0.1:48898` by default), the way the TwinCAT system
+service does on Windows. A second application on a host that already runs one embedded router (a
+gateway, say) therefore needs no router of its own: leave `AmsRouter:NetId` empty, and the
+process registers with the router that is there, under its Net ID and with its routes — no second
+Net ID, no second TCP port, no second route on the PLC. Verified with Beckhoff.TwinCAT.Ads 7.0:
+reads, writes and notifications all flow through.
+
+`LoopbackIP` / `LoopbackPort` are only needed when that router's channel is not on the default
+endpoint, and they name it in both modes with the same keys Beckhoff's router reads:
+
+```json
+{ "AmsRouter": { "LoopbackPort": 48901 } }
+```
+
+- `AmsRouter:NetId` **set**: the embedded router opens its loopback channel there (two routers on
+  one machine, or 48898 held by something else).
+- `AmsRouter:NetId` **empty**: this process's clients dial the router listening there.
+
+The value is applied process-wide (`TwinCAT.Ams.AmsConfiguration.RouterLoopbackEndPoint`) by the
+router service before the connection pool opens its first client, so a client created outside
+this library before the host starts does not see it. Start the application that hosts the router
+first; the pool's connection loops retry with backoff until the router answers.
 
 ## `PlcTargets` section
 

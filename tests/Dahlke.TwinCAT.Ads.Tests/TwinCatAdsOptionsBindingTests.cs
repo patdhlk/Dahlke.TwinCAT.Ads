@@ -122,6 +122,34 @@ public class TwinCatAdsOptionsBindingTests
     }
 
     [Fact]
+    public void Router_LoopbackIpAndPort_BindFromAmsRouterSection()
+    {
+        // Beckhoff's own key names (AmsRouter:LoopbackIP / AmsRouter:LoopbackPort), so a host
+        // that sets them for the embedded router sets them for the system-router mode too.
+        var opts = Resolve(new()
+        {
+            ["PlcTargets:plc1:AmsNetId"] = "1.2.3.4.5.6",
+            ["AmsRouter:LoopbackIP"]     = "127.0.0.2",
+            ["AmsRouter:LoopbackPort"]   = "48903",
+        });
+
+        Assert.Equal("127.0.0.2", opts.Router.LoopbackIp);
+        Assert.Equal(48903, opts.Router.LoopbackPort);
+    }
+
+    [Fact]
+    public void Router_LoopbackIpAndPort_AreNull_WhenAbsent()
+    {
+        var opts = Resolve(new()
+        {
+            ["PlcTargets:plc1:AmsNetId"] = "1.2.3.4.5.6",
+        });
+
+        Assert.Null(opts.Router.LoopbackIp);
+        Assert.Null(opts.Router.LoopbackPort);
+    }
+
+    [Fact]
     public void Router_NetId_IsNull_WhenAbsent()
     {
         // A minimal valid target is required to pass validation; the test's

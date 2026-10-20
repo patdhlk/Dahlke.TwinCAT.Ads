@@ -5,3 +5,7 @@ Dahlke.TwinCAT.Ads.TargetReadiness
 Dahlke.TwinCAT.Ads.TargetReadiness.Auto = 0 -> Dahlke.TwinCAT.Ads.TargetReadiness
 Dahlke.TwinCAT.Ads.TargetReadiness.DeviceState = 2 -> Dahlke.TwinCAT.Ads.TargetReadiness
 Dahlke.TwinCAT.Ads.TargetReadiness.PlcProgram = 1 -> Dahlke.TwinCAT.Ads.TargetReadiness
+Dahlke.TwinCAT.Ads.AmsRouterOptions.LoopbackIp.get -> string?
+Dahlke.TwinCAT.Ads.AmsRouterOptions.LoopbackIp.set -> void
+Dahlke.TwinCAT.Ads.AmsRouterOptions.LoopbackPort.get -> int?
+Dahlke.TwinCAT.Ads.AmsRouterOptions.LoopbackPort.set -> void

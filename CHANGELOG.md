@@ -5,6 +5,21 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [0.12.0] - 2026-10-20
+
+### Added
+
+- **`AmsRouter:LoopbackIP` and `AmsRouter:LoopbackPort`** (`AmsRouterOptions.LoopbackIp` /
+  `.LoopbackPort`): the router's ADS loopback channel, under the key names Beckhoff's own router
+  reads. With `AmsRouter:NetId` empty the process has no router of its own and registers with the
+  router listening there — Beckhoff's `AmsTcpIpRouter` serves ADS clients in other processes over
+  that channel, so a second application on a host that already runs one embedded router (a gateway,
+  say) shares its Net ID and routes instead of needing a Net ID, a TCP port and a PLC route of its
+  own. Seen on a Roland 900 retrofit's press center PC, where the gateway owns 48898. With
+  `AmsRouter:NetId` set, the embedded router opens its loopback channel there, now also in the
+  code-first case without an `IConfiguration`, where the setting used to be unreachable. Validated
+  at startup (an IP address, a port in 1–65535); applied process-wide before the pool's first client.
+
 ## [0.11.3] - 2026-10-16
 
 ### Fixed

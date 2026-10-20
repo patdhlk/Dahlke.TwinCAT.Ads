@@ -456,6 +456,45 @@ public class TwinCatAdsOptionsValidatorTests
         Assert.Contains("totally.invalid", failures[0]);
     }
 
+    [Theory]
+    [InlineData(0)]
+    [InlineData(65536)]
+    public void Router_LoopbackPort_OutOfRange_Fails(int port)
+    {
+        var options = ValidOptions();
+        options.Router.LoopbackPort = port;
+
+        var result = Validate(options);
+
+        Assert.True(result.Failed);
+        Assert.Contains(result.Failures!, f => f.Contains("AmsRouter:LoopbackPort") && f.Contains(port.ToString()));
+    }
+
+    [Fact]
+    public void Router_LoopbackIp_NotAnAddress_Fails()
+    {
+        var options = ValidOptions();
+        options.Router.LoopbackIp = "localhost";
+
+        var result = Validate(options);
+
+        Assert.True(result.Failed);
+        Assert.Contains(result.Failures!, f => f.Contains("AmsRouter:LoopbackIP") && f.Contains("localhost"));
+    }
+
+    [Fact]
+    public void Router_LoopbackSettings_Valid_Pass_InBothModes()
+    {
+        foreach (var netId in new[] { null, "127.0.0.1.1.1" })
+        {
+            var options = ValidOptions(netId);
+            options.Router.LoopbackIp = "127.0.0.1";
+            options.Router.LoopbackPort = 48903;
+
+            Assert.True(Validate(options).Succeeded);
+        }
+    }
+
     [Fact]
     public void Router_ValidNetId_Passes()
     {
