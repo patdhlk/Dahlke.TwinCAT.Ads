@@ -58,7 +58,7 @@
       simply does not mention it.
 
       WHY THE SHIPPED PACKAGES BRACKET BECKHOFF AND NOT THESE. Dahlke.TwinCAT.Ads.csproj pins
-      Beckhoff to [7.0.292,8.0.0) and explains why at length: a major version could reshape the
+      Beckhoff to [7.0.453,8.0.0) and explains why at length: a major version could reshape the
       value-decode contract while preserving every signature. The reasoning below is not a
       weaker version of that argument, it is a different one, and the difference is not
       "Microsoft is better behaved across majors". A ceiling only works on a package that
@@ -108,7 +108,7 @@
       companion package references System.Reactive themselves nearly by definition.
 
       6.1.0 rather than 6.0.0, which is not an arbitrary choice of patch. Beckhoff.TwinCAT.Ads
-      7.0.292 itself depends on System.Reactive >= 6.1.0, so anything lower is a downgrade the
+      7.0.453 itself depends on System.Reactive >= 6.1.0, so anything lower is a downgrade the
       moment the Alarms package is restored beside the core one. A floor is the lowest version
       that actually RESOLVES, not the lowest that compiles.
     -->

@@ -35,8 +35,8 @@
       stated policy rather than an oversight: src/Directory.Build.props says why, and sets the
       per-target-framework version these resolve to.
     -->
-    <PackageReference Include="Beckhoff.TwinCAT.Ads" Version="[7.0.292,8.0.0)" />
-    <PackageReference Include="Beckhoff.TwinCAT.Ads.TcpRouter" Version="[7.0.292,8.0.0)" />
+    <PackageReference Include="Beckhoff.TwinCAT.Ads" Version="[7.0.453,8.0.0)" />
+    <PackageReference Include="Beckhoff.TwinCAT.Ads.TcpRouter" Version="[7.0.453,8.0.0)" />
     <PackageReference Include="Microsoft.Extensions.DependencyInjection" Version="$(MicrosoftExtensionsVersion)" />
     <PackageReference Include="Microsoft.Extensions.Diagnostics.HealthChecks" Version="$(MicrosoftExtensionsVersion)" />
     <PackageReference Include="Microsoft.Extensions.Hosting.Abstractions" Version="$(MicrosoftExtensionsVersion)" />

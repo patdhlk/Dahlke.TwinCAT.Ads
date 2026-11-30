@@ -19,7 +19,7 @@
 
   <ItemGroup>
     <!-- Matches the library's ceiling so the tests cannot resolve a version the library forbids. -->
-    <PackageReference Include="Beckhoff.TwinCAT.Ads" Version="[7.0.292,8.0.0)" />
+    <PackageReference Include="Beckhoff.TwinCAT.Ads" Version="[7.0.453,8.0.0)" />
     <PackageReference Include="coverlet.collector" Version="6.0.4" />
     <!-- Versions and the reasoning behind their shape: Directory.Build.props -->
     <PackageReference Include="Microsoft.Extensions.DependencyInjection" Version="$(MicrosoftExtensionsVersion)" />

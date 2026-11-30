@@ -5,6 +5,35 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [0.12.1] - 2026-11-30
+
+### Changed
+
+- **`Beckhoff.TwinCAT.Ads` and `Beckhoff.TwinCAT.Ads.TcpRouter` floor raised from 7.0.292 to
+  7.0.453** (the range is now `[7.0.453,8.0.0)`). NuGet resolves the lowest version a range admits,
+  so an application that references only this package was still running 7.0.292 and none of what
+  Beckhoff fixed since. What that brings to things this library exposes:
+  - the embedded router no longer opens a new TCP connection for every request to a target whose
+    AmsNetId does not end in `.1.1`, which timed out from the second request on (7.0.314); it no
+    longer opens a second connection when clients reach several AMS ports of one target, and
+    reconnects a connection the remote side closed (7.0.335); it no longer terminates on a client
+    closing a port of a previous router instance or on a frame it fails to handle (7.0.339, 7.0.421);
+  - a malformed symbol or data type upload is rejected instead of ending the process with a
+    `StackOverflowException` (7.0.306);
+  - stale cached handles are dropped after a target restart, and a session no longer resumes after
+    a connection loss without resurrecting its handles and notifications (7.0.382, 7.0.446, 7.0.447);
+  - a client no longer accepts a confirmation from a target other than its own, and InvokeIDs are
+    unique per process, so two clients sharing an AMS port cannot collide (7.0.355).
+- **Behaviour change inherited from Beckhoff 7.0.442:** a request pending when the *local TwinCAT
+  router* reports Stopped or Removed now fails at once with `AdsErrorCode.PortDisabled` instead of
+  running into `ClientSyncTimeOut`, and new requests are rejected with `PortDisabled` until the
+  router reports Started. Nothing in this library branches on either code; code of yours that
+  matches `ClientSyncTimeOut` to detect a stopped local router needs the new one as well.
+- **`Dahlke.EtherCAT.Diagnostics` on net10.0** now floors
+  `Microsoft.Extensions.Logging.Abstractions` and `…DependencyInjection.Abstractions` at 10.0.15
+  (previously 10.0.9), because Beckhoff 7.0.453 does. The net8.0, net9.0 and netstandard2.0 floors
+  are unchanged.
+
 ## [0.12.0] - 2026-10-20
 
 ### Added
