@@ -7,6 +7,20 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [0.12.1] - 2026-11-30
 
+### Fixed
+
+- **`GetEnumMembersAsync` finds a type the PLC publishes behind a library namespace**, and with it
+  **`Dahlke.TwinCAT.Ads.Alarms` acknowledges again on such a PLC.** A program that references a
+  library with a namespace (a placeholder with `<Namespace>deaBasics</Namespace>`) uploads its types
+  under the qualified name, `deaBasics.deaReturnType`, and Beckhoff's `IDataType.Name` carries it
+  that way. The lookup compared the whole name, so `GetEnumMembersAsync("deaReturnType")` threw
+  `AdsErrorException` (`DeviceSymbolNotFound`, "Data type 'deaReturnType' was not found"), and
+  `ErrorHandlerAlarmDialect`, which resolves that type before it calls `AcknowledgeAlarm`, failed
+  every acknowledgement without ever calling the PLC (seen on a production machine). Now an exact
+  name wins; otherwise the one type whose name ends in `.<typeName>` is taken; the same name in two
+  namespaces throws `InvalidOperationException` naming both. `SimulatedAdsConnection` follows the
+  same rule for seeded types.
+
 ### Changed
 
 - **`Beckhoff.TwinCAT.Ads` and `Beckhoff.TwinCAT.Ads.TcpRouter` floor raised from 7.0.292 to

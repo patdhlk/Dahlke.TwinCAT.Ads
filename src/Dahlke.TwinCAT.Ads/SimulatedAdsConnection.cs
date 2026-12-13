@@ -571,9 +571,12 @@ public sealed class SimulatedAdsConnection : IAdsConnection, IManagedConnection
         ArgumentNullException.ThrowIfNull(typeName);
         ct.ThrowIfCancellationRequested();
 
+        // The real connection's rule: bare or behind a library namespace (see EnumTypeNames).
         IReadOnlyList<AdsEnumMember>? members;
         lock (_enumMembers)
-            _enumMembers.TryGetValue(typeName, out members);
+            members = EnumTypeNames.TryFind(_enumMembers, e => e.Key, typeName, PlcId, out var seeded)
+                ? seeded.Value
+                : null;
 
         if (members is null)
             throw new InvalidOperationException(

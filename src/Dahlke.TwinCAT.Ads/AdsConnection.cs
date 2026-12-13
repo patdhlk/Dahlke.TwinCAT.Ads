@@ -785,8 +785,8 @@ internal sealed class AdsConnection : IManagedConnection
     {
         var symbolLoader = GetSymbolLoader();
 
-        var dataType = symbolLoader.DataTypes.FirstOrDefault(
-            d => string.Equals(d.Name, typeName, StringComparison.OrdinalIgnoreCase));
+        // Bare or behind a library namespace (deaBasics.deaReturnType): see EnumTypeNames.
+        EnumTypeNames.TryFind(symbolLoader.DataTypes, d => d.Name, typeName, PlcId, out var dataType);
 
         if (dataType is null)
             throw new AdsErrorException(
