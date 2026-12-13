@@ -7,6 +7,9 @@ on:
 jobs:
   publish:
     runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      id-token: write  # OIDC token for nuget.org trusted publishing (policy: patdhlk / Dahlke.TwinCAT.Ads / release.yml)
 
     steps:
       - uses: actions/checkout@v4
@@ -53,8 +56,17 @@ jobs:
           done
           echo "Symbol packages present for all $(ls ./nupkg/*.nupkg | wc -l) package(s)."
 
+      # Trusted publishing: no stored key. The job's OIDC token is exchanged for an API key that
+      # lives one hour, so the login stands right before the push. The long-lived NUGET_API_KEY
+      # secret expired on 2026-12-13 (403 on the v0.12.1 push) and is no longer used.
+      - name: NuGet login (OIDC → short-lived API key)
+        id: login
+        uses: NuGet/login@v1
+        with:
+          user: patdhlk  # nuget.org profile name, not the e-mail address
+
       - name: Push to NuGet
         # Pushing a .nupkg also pushes the .snupkg sitting beside it — nuget.org's documented
         # behaviour, and why the glob below deliberately does NOT match *.snupkg as well. Pushing
         # both explicitly would attempt the symbol package twice.
-        run: dotnet nuget push ./nupkg/*.nupkg --api-key ${{ secrets.NUGET_API_KEY }} --source https://api.nuget.org/v3/index.json --skip-duplicate
+        run: dotnet nuget push ./nupkg/*.nupkg --api-key ${{ steps.login.outputs.NUGET_API_KEY }} --source https://api.nuget.org/v3/index.json --skip-duplicate
