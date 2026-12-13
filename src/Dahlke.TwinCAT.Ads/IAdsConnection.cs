@@ -463,7 +463,11 @@ public interface IAdsConnection
     /// program's own type metadata.
     /// </summary>
     /// <param name="typeName">
-    /// The enum type's name, e.g. <c>deaReturnType</c>, matched case-insensitively.
+    /// The enum type's name, e.g. <c>deaReturnType</c>, matched case-insensitively. A type the PLC
+    /// publishes behind a library namespace (<c>deaBasics.deaReturnType</c>, which is how a program
+    /// that references the library with a namespace uploads it) is found by its bare name too, when
+    /// it is the only one of that name; an exact match wins, and the same name in two namespaces
+    /// throws <see cref="InvalidOperationException"/> naming both.
     /// </param>
     /// <param name="ct">Cancels the operation; the per-target timeout applies as elsewhere.</param>
     /// <returns>
@@ -477,8 +481,9 @@ public interface IAdsConnection
     /// (<see cref="AdsErrorCode.DeviceSymbolNotFound"/>).
     /// </exception>
     /// <exception cref="InvalidOperationException">
-    /// <paramref name="typeName"/> resolved but is not an enumeration. The message names the
-    /// type and its actual category.
+    /// <paramref name="typeName"/> resolved but is not an enumeration (the message names the
+    /// type and its actual category), or it names no type exactly and several behind different
+    /// namespaces (the message names them).
     /// </exception>
     /// <exception cref="OperationCanceledException">Thrown when <paramref name="ct"/> is cancelled.</exception>
     /// <exception cref="TimeoutException">Thrown when the per-target timeout elapses first.</exception>

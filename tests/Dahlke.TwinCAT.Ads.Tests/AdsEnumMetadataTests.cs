@@ -43,4 +43,17 @@ public class AdsEnumMetadataTests
 
         Assert.Contains("deaReturnType", ex.Message, StringComparison.Ordinal);
     }
+
+    [Fact]
+    public async Task ATypeSeededUnderALibraryNamespace_IsFound_ByItsBareName()
+    {
+        // The real connection's rule (EnumTypeNames): a PLC that references deaBasics with a
+        // namespace publishes the type as deaBasics.deaReturnType.
+        var sim = NewSim();
+        sim.SetEnumMembers("deaBasics.deaReturnType", [new AdsEnumMember("SUCCESS", 0)]);
+
+        var members = await sim.GetEnumMembersAsync("deaReturnType", CancellationToken.None);
+
+        Assert.Equal("SUCCESS", Assert.Single(members).Name);
+    }
 }

@@ -96,6 +96,72 @@ public class AdsConnectionEnumMetadataTests
     }
 
     [Fact]
+    public async Task ATypeUnderALibraryNamespace_IsFound_ByItsBareName()
+    {
+        // What a PLC that references deaBasics with a namespace uploads: the entry name, and with
+        // it IDataType.Name, is qualified. Before 0.12.1 this was DeviceSymbolNotFound, and every
+        // alarm acknowledgement on such a PLC failed before its method was called.
+        var enumType = new FakeEnumType("deaBasics.deaReturnType",
+            [new FakeEnumValue("SUCCESS", (short)0), new FakeEnumValue("NOT_FOUND", (short)4)]);
+        using var connection = CreateConnection(enumType);
+
+        var members = await connection.GetEnumMembersAsync("deaReturnType", CancellationToken.None);
+
+        Assert.Equal(["SUCCESS", "NOT_FOUND"], members.Select(m => m.Name));
+        Assert.Equal(4L, members[1].Value);
+    }
+
+    [Fact]
+    public async Task AQualifiedName_IsFound_AsItIsWritten()
+    {
+        var enumType = new FakeEnumType("deaBasics.deaReturnType", [new FakeEnumValue("SUCCESS", (short)0)]);
+        using var connection = CreateConnection(enumType);
+
+        var members = await connection.GetEnumMembersAsync("DEABASICS.deaReturnType", CancellationToken.None);
+
+        Assert.Equal("SUCCESS", Assert.Single(members).Name);
+    }
+
+    [Fact]
+    public async Task TheExactName_WinsOverTheSameNameBehindANamespace()
+    {
+        var qualified = new FakeEnumType("otherLib.deaReturnType", [new FakeEnumValue("OTHER", (short)9)]);
+        var bare = new FakeEnumType("deaReturnType", [new FakeEnumValue("SUCCESS", (short)0)]);
+        using var connection = CreateConnection(qualified, bare);
+
+        var members = await connection.GetEnumMembersAsync("deaReturnType", CancellationToken.None);
+
+        Assert.Equal("SUCCESS", Assert.Single(members).Name);
+    }
+
+    [Fact]
+    public async Task TheSameNameInTwoNamespaces_IsAmbiguous_AndNamesBoth()
+    {
+        var first = new FakeEnumType("deaBasics.deaReturnType", [new FakeEnumValue("SUCCESS", (short)0)]);
+        var second = new FakeEnumType("otherLib.deaReturnType", [new FakeEnumValue("OTHER", (short)9)]);
+        using var connection = CreateConnection(first, second);
+
+        var ex = await Assert.ThrowsAsync<InvalidOperationException>(
+            () => connection.GetEnumMembersAsync("deaReturnType", CancellationToken.None));
+
+        Assert.Contains("deaBasics.deaReturnType", ex.Message, StringComparison.Ordinal);
+        Assert.Contains("otherLib.deaReturnType", ex.Message, StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public async Task ANameThatOnlyEndsLikeTheType_IsNotAMatch()
+    {
+        // "Xdea" + "ReturnType" style suffixes must not match: the namespace boundary is the dot.
+        var enumType = new FakeEnumType("MydeaReturnType", [new FakeEnumValue("SUCCESS", (short)0)]);
+        using var connection = CreateConnection(enumType);
+
+        var ex = await Assert.ThrowsAsync<AdsErrorException>(
+            () => connection.GetEnumMembersAsync("deaReturnType", CancellationToken.None));
+
+        Assert.Equal(AdsErrorCode.DeviceSymbolNotFound, ex.ErrorCode);
+    }
+
+    [Fact]
     public async Task ResolvedButNotAnEnum_Throws_NamingTheType()
     {
         var structType = new FakeNonEnumDataType("ST_Motor", DataTypeCategory.Struct);
